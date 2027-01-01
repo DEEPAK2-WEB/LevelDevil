@@ -1,4 +1,5 @@
 
+
 name: Level Devil APK Build
 
 on:
@@ -21,11 +22,22 @@ jobs:
       - name: Extract Android Project
         run: |
           unzip -o LevelDevil-Android-Project.zip -d project
-          find project -name gradlew
+
+      - name: Find Gradle Wrapper
+        id: locate
+        run: |
+          find project -type f -name gradlew
+          GRADLEW=$(find project -type f -name gradlew | head -n 1)
+          if [ -z "$GRADLEW" ]; then
+            echo "Gradle wrapper not found"
+            exit 1
+          fi
+          echo "dir=$(dirname "$GRADLEW")" >> "$GITHUB_OUTPUT"
 
       - name: Build APK
+        working-directory: .
         run: |
-          cd project/LevelDevil-Android
+          cd "${{ steps.locate.outputs.dir }}"
           chmod +x gradlew
           ./gradlew assembleDebug
 
@@ -33,4 +45,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Level-Devil-APK
-          path: project/LevelDevil-Android/app/build/outputs/apk/debug/*.apk
+          path: '**/build/outputs/apk/debug/*.apk'
+          if-no-files-found: error
